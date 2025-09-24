@@ -1,0 +1,112 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id String @id @default(uuid())
+  username String? @unique
+  fullName String?
+  bio String
+  email String @unique 
+  chatBots ChatBots @default(All)
+  location String @default("Earth")
+  picture String?
+  subscriptionPlans Plans @default(Free)
+  oAuthProvider OAuthType 
+  isBlocked Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt()
+  prompts Prompt[]
+  chat Chat[]
+  subscription Subscription[]
+  @@map("users")
+}
+
+model Chat {
+  id String @id @default(uuid())
+  title String
+  userId String
+  user User @relation(fields: [userId],references: [id])
+  prompt Prompt[]
+  
+}
+
+model Prompt {
+  id String @id @default(uuid())
+  text String 
+  ChatBots ChatBots
+  userId String
+  user User @relation(fields: [userId],references: [id])
+  chatId String
+  chat Chat @relation(fields: [chatId],references: [id])
+}
+
+
+model SubscriptionPlan {
+  id        String   @id @default(uuid())
+  name      Plans   @default(Free)
+  price     Float            
+  duration  Int                
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt()
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id        String   @id @default(uuid())
+  userId    String
+  planId    String
+  isActive  Boolean  @default(true)
+  startDate DateTime @default(now())
+  endDate   DateTime
+
+  user User @relation(fields: [userId], references: [id])
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+  payments Payment[]
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  subscriptionId String
+  amount        Float
+  status        PaymentStatus @default(Pending)
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+}
+
+enum PaymentStatus {
+  Pending
+  Completed
+  Failed
+  }
+
+enum Plans {
+  Free
+  Standart
+  Premium
+}
+
+enum ChatBots {
+  ChatGpt
+  Gemini
+  All
+}
+
+enum OAuthType {
+  Google
+  Github
+}
